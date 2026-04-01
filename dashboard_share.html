@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mundial 2022 — Infobip Revenue Impact</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #1F1F1F;
+    --orange: #FF6600;
+    --card: #2A2A2A;
+    --text: #FFFFFF;
+    --text2: #999999;
+    --gray21: #555555;
+    --grid: #333333;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: #111111;
+    border-bottom: 1px solid var(--grid);
+    display: flex; align-items: center;
+    padding: 0 28px; height: 56px; gap: 2px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    margin-right: 28px; white-space: nowrap; text-decoration: none;
+  }
+  .brand-logo { height: 28px; width: auto; mix-blend-mode: screen; }
+  .brand-sep {
+    width: 1px; height: 20px; background: var(--grid); margin: 0 4px;
+  }
+  .brand-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 2px;
+    color: var(--text2); text-transform: uppercase;
+  }
+  .nav-btn {
+    background: none; border: none; cursor: pointer;
+    color: var(--text2); font-size: 11.5px; font-weight: 600;
+    padding: 6px 14px; border-radius: 4px;
+    transition: all .2s; white-space: nowrap; letter-spacing: .2px;
+  }
+  .nav-btn:hover { color: var(--text); background: rgba(255,255,255,.05); }
+  .nav-btn.active { color: var(--orange); border-bottom: 2px solid var(--orange); border-radius: 4px 4px 0 0; }
+
+  /* ── PAGES ── */
+  .pages-container {
+    position: relative;
+    overflow: hidden; /* clips slide animation horizontally */
+  }
+  .page {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    padding: 28px 32px;
+    visibility: hidden;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .page.active {
+    position: relative; /* in normal flow → container expands → scroll works */
+    visibility: visible;
+    pointer-events: auto;
+    opacity: 1;
+  }
+  /* Outgoing page overlays during slide-out animation */
+  .page.anim-out-left,
+  .page.anim-out-right {
+    position: absolute !important;
+    top: 0;
+  }
+
+  @keyframes slideInRight  { from { transform: translateX(60px);  opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes slideInLeft   { from { transform: translateX(-60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes slideOutLeft  { from { transform: translateX(0); opacity: 1; } to { transform: translateX(-60px); opacity: 0; } }
+  @keyframes slideOutRight { from { transform: translateX(0); opacity: 1; } to { transform: translateX(60px);  opacity: 0; } }
+
+  .page.anim-in-right  { animation: slideInRight  .35s cubic-bezier(.4,0,.2,1) forwards; }
+  .page.anim-in-left   { animation: slideInLeft   .35s cubic-bezier(.4,0,.2,1) forwards; }
+  .page.anim-out-left  { animation: slideOutLeft  .35s cubic-bezier(.4,0,.2,1) forwards; }
+  .page.anim-out-right { animation: slideOutRight .35s cubic-bezier(.4,0,.2,1) forwards; }
+
+  .page-title {
+    font-size: 26px; font-weight: 800; margin-bottom: 4px;
+    letter-spacing: -0.5px; line-height: 1.1;
+  }
+  .page-title span { color: var(--orange); }
+  .page-sub { font-size: 13px; color: var(--text2); margin-bottom: 24px; font-weight: 400; letter-spacing: .1px; }
+  .divider { border: none; border-top: 1px solid var(--grid); margin: 24px 0; }
+
+  /* ── GRIDS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .col-span2 { grid-column: span 2; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border-radius: 8px;
+    padding: 20px;
+    border: 1px solid var(--grid);
+  }
+  .card-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px;
+    color: var(--text2); text-transform: uppercase; margin-bottom: 12px;
+  }
+
+  /* ── KPI CARD ── */
+  .kpi-card {
+    background: var(--card);
+    border-radius: 8px;
+    padding: 20px 24px;
+    border: 1px solid var(--grid);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .kpi-label { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 1.2px; font-weight: 600; }
+  .kpi-value { font-size: 32px; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+  .kpi-sub { font-size: 12px; margin-top: 6px; font-weight: 400; }
+  .kpi-delta { font-size: 13px; font-weight: 600; margin-top: 2px; }
+  .pos { color: #22c55e; }
+  .neg { color: #ef4444; }
+  .neu { color: var(--text2); }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 700;
+  }
+  .badge-pos { background: #14532d; color: #22c55e; }
+  .badge-neg { background: #450a0a; color: #ef4444; }
+
+  /* ── TABLE ── */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 10px; color: var(--text2); font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; border-bottom: 1px solid var(--grid); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--grid); font-weight: 400; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255,255,255,.03); }
+
+  /* ── INSIGHT CARDS ── */
+  .insight {
+    background: var(--card);
+    border-left: 3px solid var(--orange);
+    border-radius: 0 8px 8px 0;
+    padding: 14px 18px;
+    font-size: 13px; line-height: 1.6; font-weight: 400;
+  }
+  .insight strong { color: var(--orange); font-weight: 700; }
+  .insights-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  /* ── CHART WRAPPER ── */
+  .chart-wrap { position: relative; }
+  .chart-wrap canvas { max-height: 260px; }
+
+  /* ── METRICS COMPARISON ── */
+  .metric-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+    align-items: center; padding: 10px 0;
+    border-bottom: 1px solid var(--grid);
+  }
+  .metric-row:last-child { border-bottom: none; }
+  .metric-name { font-size: 13px; color: var(--text2); font-weight: 400; }
+  .metric-val { font-size: 15px; font-weight: 700; text-align: right; letter-spacing: -.3px; }
+  .metric-header { font-size: 10px; color: var(--text2); font-weight: 700; letter-spacing: 1px; text-align: right; padding-bottom: 8px; border-bottom: 1px solid var(--grid); text-transform: uppercase; }
+
+  /* ── PHASE BAR ── */
+  .phase-row { margin-bottom: 18px; }
+  .phase-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .bar-wrap { background: var(--grid); border-radius: 4px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; }
+
+  /* ── SCROLL FIX ── */
+  @media (max-width: 900px) {
+    .grid-4, .grid-3 { grid-template-columns: 1fr 1fr; }
+    .insights-grid { grid-template-columns: 1fr 1fr; }
+  }
+
+
+  /* ── YEAR TOGGLE ── */
+  .toggle-group { display: flex; gap: 4px; margin-left: auto; }
+  .toggle-btn {
+    background: var(--card); border: 1px solid var(--grid);
+    color: var(--text2); font-size: 11px; font-weight: 700;
+    padding: 4px 12px; border-radius: 4px; cursor: pointer;
+    transition: all .15s; letter-spacing: .5px;
+  }
+  .toggle-btn:hover { border-color: var(--orange); color: var(--text); }
+  .toggle-btn.on-21 { background: rgba(85,85,85,.3); border-color: #555; color: #ccc; }
+  .toggle-btn.on-22 { background: rgba(255,102,0,.15); border-color: var(--orange); color: var(--orange); }
+  .toggle-btn.on-both { background: rgba(255,102,0,.08); border-color: #888; color: var(--text); }
+
+  /* ── KPI COUNT-UP ── */
+  .kpi-value { transition: color .3s; }
+  .kpi-card { transition: transform .2s, box-shadow .2s; cursor: default; }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(255,102,0,.12); }
+
+  /* ── ANIMATED PROGRESS BARS ── */
+  .bar-fill { transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+  .bar-fill.init { width: 0% !important; }
+
+  /* ── METRIC ROWS INTERACTIVE ── */
+  .metric-row { transition: background .15s; border-radius: 4px; cursor: default; }
+  .metric-row:hover { background: rgba(255,102,0,.05); }
+  .metric-row:hover .metric-name { color: var(--text); }
+
+  /* ── PHASE HIGHLIGHT ── */
+  .phase-highlight-btn {
+    font-size: 10px; color: var(--text2); background: none; border: 1px solid var(--grid);
+    border-radius: 3px; padding: 2px 7px; cursor: pointer; transition: all .15s; margin-left: 8px;
+  }
+  .phase-highlight-btn:hover, .phase-highlight-btn.active-ph {
+    border-color: var(--orange); color: var(--orange); background: rgba(255,102,0,.08);
+  }
+
+  /* ── TABLE ROWS INTERACTIVE ── */
+  tbody tr { transition: background .15s; cursor: default; }
+  tbody tr:hover td { background: rgba(255,102,0,.06) !important; }
+
+  /* ── INSIGHT CARDS INTERACTIVE ── */
+  .insight { transition: transform .2s, box-shadow .2s, border-color .2s; cursor: default; }
+  .insight:hover { transform: translateX(4px); box-shadow: -4px 0 12px rgba(255,102,0,.15); border-color: var(--orange); }
+
+  /* ── PAGE DOTS ── */
+  .page-dots {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; z-index: 99;
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--grid); border: 1px solid #444;
+    cursor: pointer; transition: all .2s;
+  }
+  .dot.active { background: var(--orange); border-color: var(--orange); transform: scale(1.3); }
+  .dot:hover { background: #888; }
+
+  /* ── PRODUCT STORY CARDS ── */
+  .prod-story-card {
+    background: rgba(255,255,255,.03);
+    border: 1px solid var(--grid);
+    border-radius: 8px;
+    padding: 14px 16px;
+    transition: border-color .2s, background .2s;
+  }
+  .prod-story-card:hover { border-color: rgba(255,102,0,.35); background: rgba(255,102,0,.03); }
+  .psc-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .psc-name { font-size: 14px; font-weight: 700; }
+  .psc-role { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; padding: 3px 9px; border-radius: 20px; }
+  .psc-phases { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .psc-phase { display: flex; flex-direction: column; gap: 2px; min-width: 60px; }
+  .psc-phase-wc { min-width: 72px; }
+  .psc-phase-label { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--text2); }
+  .psc-phase-val { font-size: 16px; font-weight: 800; letter-spacing: -.5px; }
+  .psc-arrow { font-size: 18px; color: var(--text2); flex: 1; text-align: center; }
+  .psc-note { font-size: 11.5px; color: var(--text2); line-height: 1.5; font-style: italic; }
+
+  /* ── NAV TRANSITION ── */
+  nav { transition: opacity .4s, transform .4s; }
+  nav.nav-hidden { opacity: 0; pointer-events: none; transform: translateY(-100%); }
+
+  /* ── INTRO PAGE ── */
+  .intro-page {
+    position: fixed !important;
+    top: 0; left: 0;
+    width: 100%; height: 100vh;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    background:
+      radial-gradient(ellipse 60% 70% at 80% 50%, rgba(255,102,0,.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 15% 80%, rgba(255,102,0,.04) 0%, transparent 60%),
+      var(--bg);
+    overflow: hidden;
+  }
+  .intro-content {
+    display: flex; flex-direction: column; align-items: center;
+    text-align: center; z-index: 2; position: relative;
+    animation: introFadeIn .8s ease forwards;
+  }
+  @keyframes introFadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+  .intro-logo { height: 44px; margin-bottom: 32px; filter: drop-shadow(0 0 20px rgba(255,102,0,.3)); }
+  .intro-eyebrow {
+    font-size: 11px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--orange); margin-bottom: 16px;
+  }
+  .intro-title {
+    font-size: clamp(64px, 10vw, 112px); font-weight: 900;
+    letter-spacing: -4px; line-height: .9; margin-bottom: 24px;
+    color: var(--text);
+  }
+  .intro-title span { color: var(--orange); }
+  .intro-sub {
+    font-size: 16px; color: var(--text2); line-height: 1.6;
+    margin-bottom: 40px; max-width: 480px; font-weight: 400;
+  }
+  .intro-stats {
+    display: flex; align-items: center; gap: 0;
+    margin-bottom: 48px;
+    border: 1px solid var(--grid); border-radius: 12px; overflow: hidden;
+  }
+  .istat { padding: 18px 32px; display: flex; flex-direction: column; gap: 4px; }
+  .istat-val { font-size: 26px; font-weight: 800; color: var(--orange); letter-spacing: -1px; }
+  .istat-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--text2); }
+  .istat-sep { width: 1px; background: var(--grid); align-self: stretch; }
+  .intro-cta {
+    background: var(--orange); color: white;
+    border: none; border-radius: 8px;
+    font-family: inherit; font-size: 15px; font-weight: 700;
+    padding: 16px 40px; cursor: pointer; letter-spacing: .3px;
+    transition: transform .2s, box-shadow .2s;
+    box-shadow: 0 4px 24px rgba(255,102,0,.35);
+  }
+  .intro-cta:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(255,102,0,.5); }
+  .intro-cta:active { transform: translateY(0); }
+  .intro-bg-ball {
+    position: absolute; font-size: 340px; opacity: .04;
+    right: -60px; top: 50%; transform: translateY(-50%);
+    pointer-events: none; user-select: none; z-index: 1;
+    animation: bgBallFloat 6s ease-in-out infinite;
+  }
+  @keyframes bgBallFloat {
+    0%, 100% { transform: translateY(-50%) rotate(0deg); }
+    50%       { transform: translateY(calc(-50% - 20px)) rotate(15deg); }
+  }
+
+  /* ── BALL CANVAS ── */
+  #ballCanvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 9999; pointer-events: none; display: none;
+  }
+
+  /* ── CHART CARD HEADER ── */
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .card-header .card-title { margin-bottom: 0; }
+  .chart-actions { display: flex; gap: 6px; }
+  .chart-btn {
+    font-size: 10px; background: none; border: 1px solid var(--grid);
+    color: var(--text2); border-radius: 3px; padding: 2px 7px; cursor: pointer; transition: all .15s;
+  }
+  .chart-btn:hover, .chart-btn.active-cb { border-color: var(--orange); color: var(--orange); }
+</style>
+</head>
+<body>
+
+<nav class="nav-hidden" id="mainNav">
+  <a class="brand" href="#" onclick="event.preventDefault(); showPage('p0', null, 0)">
+    <img class="brand-logo" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABXgAAAGgCAMAAAAn9/9UAAAAM1BMVEVMaXH8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCP8ZCN+hI1PAAAAEHRSTlMAz2AgEO+fv4BAMN+vcI9QYLB+HAAAAAlwSFlzAAAmXwAAJl8BujPb6QAAIABJREFUeJztneeC4yAMhDfujlP2/Z/2Uja3m8S20CBMyXw/rwRMGYQQ4usrX/bjOAzDoe/76XuG3eUvumE4jmMdu6aEEJI3zXgeTv1uTmuX6fvTcB5jV50QQnKjHoeu1wnuC+3FBqYBTAghLoxHT8l9lt9TtY/9RYQQki77qlP6Fdy4qC9tX0IIeWUc+jaE6D5oD0eavoQQ8uAiuiE1l+JLCCF/qY+HoJbum/h2VRP7mwkhJB7jaTYuNzS7gYYvIeQjOXebmrrPTKdz7O8nhJBtqbZ1MMzRdtReQsjHENXW/Uvb8YobIeQD2KeiunemE0N8CSFF0xyjnKats2OcAyGkWM6H2Bq7QNsxzIEQUiDNkKCx+wvNXkJIaey72Moq0tLbSwgpiGqbK8HeHBjkQAgpgqZK2sfwzK6K3VyEEOJLMyQVPSYz0dlLCMma7GT3SjtQegkhuVKnf6I2D6WXEJInzSm2fnpA6SWE5EeWToa/tEPsJiSEEA3Zy+6ViREOhJB8yCmAbI2Jcb2EkDwYgzwVHIeeSRwIIelTp5oJB6TjKRshJG2aIbZQmtMeYzcqIYSscC7EufvMjq5eQkiq1JnkwtFDfwMhJE3K8zL8Qn8DISRBSoplmKNntl5CSFpkfT/YEV5lI4SkxFjkodorOwb1EkJS4RPM3Ts0egkhafAZ5u6dHT29hJAEKDmY4R2GNxBColMXHszwzoExvYSQqFQFpH/U0vIiGyEkHk2ub/t4wjM2Qkgs9h/nZnjQ091ACInCJ7oZHtDdQAiJwKe6GR7Q3UAI2ZrPi2Z4hdENhJBtGT/YzfCAN4gJIVtyjC16SdCeY/cDIeRz+HD37i909BJCtqH5ePfuL3yaghCyBfsPyokjs6PyEkKCs+ex2hMTj9gIIYGpYgtdcrRUXkJIUKKHM/TvRHc5V7F7hRBSMtuHM+z6fhiGahxHIQV5ffkn1TCcYggxlZcQEoztdHfXn4bzCG/i9xcNPm2owCfLViaEkP80/QYStjtczFuzSIHmIsCb6G9nVWNCCPlD6PDdi+SeA71otj8Ph8BBcFReQog9IXV31x03SLM4HruA30DlJYRYE0p328OwZWrbZhwOgQKRmRydEGJLEN2duirKa+n7YxDx5SU2Qogl9rrbHuKI7oMQ4kvlJYTYYa27uyGJ217jyfq7qLyEECNsdTeyqftMfTSNkaPyEkJssNTdQ5WcNDXVwfD7Yn8NIaQI7HQ3QdW901Rmdi+jyggh/ljp7u6YqOreqY9GNyyovIQQb0xswfaUxGnaOvvOJM6ByksI8cQiL84ul+xdTWVh9vIhNkKIFwa622Vg7P4yGpy05bLOEEKSxDvveTskFDvmRu3vcaDyEkJgfN/5mYakD9SWaAZP6eVrQIQQlL2n7OZr+PlKL5WXEILh955wm6/sXvGU3lhX2EYtXCFIQtTVcH+76/rk1xa5YhPEK4C3zdPJ8Jdm8FLeOJVW17OPU09C3jh3b0FFh7Sj/4Pgo7tdEc1V+8R0xAnnVVeTwkuSoBkWQjkPH2b3eohOX8z+dfRYfY4xKqzvqxi1TIFmPA6Hl/f42r7vT8Mw2j36R9xY9ez1nyS9eCBZe45dd0uOuKs3RjuoK/mRwjvKT/Dt+qH6pPkel7Mwyw4fsxKO6hn84FRYGzXwjYoYoQ3qSn6c8DaVIgP+dBho/QbHYYq1H7II1qidNxXYQNJyvEiE0AZ1HT9MeJEUoLtTShmkZapeS9wApL2TP+8jLuLDAQ2lmbt3YKN3++y86ip+kvDWJ9hvNGXkP9NH40QVNdeo1U9IPgUerJXl3f1LBc7YzQ/Y1DX8HOH1ilHJ6RZ4XsLrflugfOUFbwqX/L55De4Btva86Dtt4wrGwk92t+9ID7ISXo1Ts3RvA3hjrfBmwSZuu/FipK7ghwivb/aN79gfoCAn4dU5NYvdUd/AHLwh3QzNOI7HYRi6+1HAc7n3Pztd/vp4+WfhKgHuAzYWttTrF4fRO83yFPsTFOQkvDpzps3qkFMLZNpNAUKnxnEYDr36BYy+764abF8fbCew7aBWV+8ThPeE9Fu+zZSR8GqjVnPqBi2QYWcaOHW9U6TX25leOgyVaRQm5ujdNJpX30hb1i4KqHv+iZz8aBkJr3onUq6zAYrgtbpYcpHczuy93x/a/mSW5QjywkxbunnVtSteeEeTh/QyCmrISHj1Nc3J5aMDkRaLOI/G4RqnB0ZXkKCI3i2jedWVK114fXP5/5BT9pFshLcB1sScVkANSCpEb93dH9/zwYVg1/lfQUI84Bvuj9R1K1x4Ddy7N2J/h4ZshBdZFCOlWw0NkqLBT3f3R8XVeQPaw9HPegGUd8PDWHXdyhZeizeyr2Q13bMR3vSPTLaiAQxPD92tNflKDJm6ysPtADiht1O3hKsWASt7N8Ldbw9yEV7sZbFTlLoGBhio8MTdnyxOm2F2sOGLnLBtdnVYXbOShdfIv/udV1BDNsKLvfBS4vEa4GgA48hmHvnYnumEaS+gvJs5G9Q1K1h4z+rGWCSrKKZchBc0vMq7RAE4GqBQqT2eJMqa6YR0I3CTYit9S7Zi2+P3VuszWTkWcxFesC/Ki2vQOxqAVN/1MQFb9y874Dk9YGuwkbNBXa9ihdfrrdZXYn+MikyEF31rISu3jwtAQ6gXnzP8nENIOvUFC733cCNng7pexQqv2cHad2ZBDbkIL/q4WHEjVm8hKA8Ym9SM3V922iVEH6e0zcG4ulrFDeMf8LerovWdFZkIL3a2Vt7pmr4ddHO27pLx7M7RDiqPA7CR3eSARl2rUoXXdI3Pa3ebifDCm98YlQ1Hrf5+1ebZNw/1BuikV390s0lqXvVXFyq8qDk1T1ZBDbkIL5yUJUZlw6FvBsVozEB2r6ikV++i2iL0W12pMoUXyQKwQlZBDRTenNDHPLrfWGtszY+QtIohqB84G8xfdZ3KFF7jhT725+ig8OaDPoTXPYL3mLRv9xX352T1VtUGIqf+3iKFV+83WyWvoAYKb0bo+8o1Amsf9WIwQu/qu9bHlIWP/dZ/bfAqRcB4i5VXUAOFNx/0FoKroyEfL8MvretlB/XQCX++pv7YEoXX2MObWVADhTcf1JEdjgqSn7l7x/Ghev1rHcFHuP5TQ9coAnbJce7kFdSQi/CiN1zaGJUNgz7Y3G3PXGXl3f1L6+ZJ0Q/x0PfX1BUqUXitX4/KLC1LJsKLboYLGrFqu9Tt2/OIIVvAbSyqzyQtXklaQ/2dBQ3jB8ZHa9ntbTMRXvRuYTkJefU7M5e4KNMkJRHoXNwN+sET4Nn5v6jrU6DwokkASmmiTIS3AbujmOxk+lAyF7PN5FHtqDilGlbvagPPYvVX5qYqDlh7GkLvUqzJRHjRfLx53WZZQd1PLidrlslQY+GivPrnS8Ke1KirU6DwqttAILOghmyEFztdKyZHjj72xqGbStBdN+VVO7LDDhz1N5YnvKZ5ya4E9g6Zk4vwfvibayEM3tz9uw8crizpT3KC+qjUtSlPeM1DxzMLashGeLEMcqV4GkIYvKXorpN7Ly2TV/2F5QmvtYs3t6CGfIQXOQXN7Pr2MmpHi4PBm3Uc2TMOq4x65Qpp8qo/sDzhtfZyZddC2QgvcsOwlJgG/U5Z7iTrcJ6oyA4+9dIV0uRVf192siKBRindaPu+6/oLf3bBuQU15CO8QE2LOVpTG6eywYv5zFNF/t6kvLzquhQnvPjZ2q568uaO43C6CnBuQQ0ZCa8+kjWz29uL6M0DsY/KcfDekZUpJS9vgM/LDDRRQ7+wtxm3eDjElHyEV50GvJjRGiCkwfJ11yQQc5WlZPKqq1LMUH4ABjW4ZqTLgIyEV2m0bPRUd3j03m0xis48ijI6cm8nZPKqv47Ce8UxKVIe5CS8uv1xKY6GENm1CnM0XBHzYIfK7gagrklxwgtFkxUzo6/kJLyqq1bZeduX0Bu84glvUREND0RzSD3Zg0Ujqr+Nwvtd0Iy+kZXwKpQ3u/CSRfTnEJIEWef+TwPRM2DfkCjqilB4Ne8HZkFewuusvOXorv7KnmioFXR14i/iyUsy714OWkoJSP8PILyFtUFmwuv4Tk1BuxL7xxrNU1AnghjLkd5TFB8LILxlGbzZCe9XIz891pbkhbd/q7FQg1cemeFeCyVK9MKb2SPCItkJ79fXWdgyHkpaG/U3zCSxKNXgdVhy1M+FlmZmJYNeeAsK4b2RofB+NWvh/0t3WzJFb55KGdmKNXjloal328Qf7GWiF96ypnWewnux2k4LVm9hsgvcFpaO1so1eB1MXvXxWjHpPhJDL7yludvzFN4L1eFtFu2OpfUOEHErbckKNnhDfHxJxwUJoRfe2DW2JlvhvbA/dv09yGHquyG/PBkO6NO/C2uPVz6+5JEMVL3HvLQznUSg8OYsvOWjzQskC4X5kytpIYXSmS9kBILCS+FNGf0xvL3yZIV05UGflY3DPQQUXgpvwgB+AcHfguZBzQYhpkPva+DxWggovBTehNEfrUmeBvM3Bp/Z9X3f/VxzPY//+fmT0/W5lrAVEKOY9Rb/hx6vNfeuC/Tr6Qvv/vr1AY+Nwgjvpc6lPPCrYG/dVXqVEDwNQWLJ2v5wk1nnz9pfpbjrg3g9WqFsva/ho47XmrEaDv3ztfy274dhtPV1Jym89Xi8DMu3cXn5/ssAt16DLIV3f37ttOlS5arIcIP/NJfeOjx31qWnThYjFXgXTWhq44cndoeL4Pp84HgZ6LZVkpYe+zYthnE4rK2F7WGw057EhLe5fLucBGbqh8rMnjQS3uZ8WmnL6XAs0gDeH1eHaj+cvSatPupUss7sjMxdZzYG69Wxo8W+CQpLizVLfXQ6x20Plc0ylJDw1lWnGRNtb7P+WAhvfXRIGWbWZ4nQVJ3LPaidx5KjT5srXCAwevFnOvktKLNVG6xexRB2Gnqj3z4feq9l5S2nyvEnVoZh4zJ//3PQOL33C7XRD22weQTOJ8QWuWiZ937WW3g1vealva4j7JcVU8XxFxaPas6KQK9pwHpJH8QriY7FrbVw1wObSh89N4P94mP+weoarETJuU7gxaE8qlt9Gpyn8TaP+4F5k89OptMCvvPAU3j3yrncdnB1TY8BXX9idlfRDNplskeOxvUyKdlm3i9PTIEvZTeVv9PBvhHME2Opa2AgvAuu6gryPjlP43SFd++juj/F+jihvORsRKYJmscmivDOdGkN2Y2TvpP0A0PYcgEm9BOHLTIQ1d4TQtAEvVltHsqrroGF8M4tH5js3nCzelMV3srGsdWeYtiRkOxewaQ3ivC+mbwNvF3XSi8gk0K7+nka8L2Kkmbwk17BQAXukFifDKsrYCG878vH2eustXUZz0kKr+8Ae6Lb2o6sfRxyPTCJ4wjvS596ddmkcjjoZVKKYfWp+9rhjDnYpuKB4GsAYpnxw5t51BWwEN7XZbn29uo4zOIEhddUdm+lb2pH+tbe3T/vW9NZ3H/k7+Bye/BtBc2Co29gIZLKYxK0W+f/H32MMaGR9Z1oHdegroCJ8D4fr1nIjzwskhNec9m9lQ9YJZiceSvQxfzTrhORhLfzqYGqTs8AngZhGuC3J3bbR2E7PK23iLAHBtrB2MuiLt9EeP8er9VGwXvSM1upCW8VQHavdNvYkTa5BZUbuEjC+3/SGY3VneMkBnbbwi/DRuQuSgA2vk4Ilr/9kqZFXb6N8P7OB+nZQneENTkt4d2HyxSi3hMCctZYVd9Vg+CaLv+Y4ld+TF6zsep0KIF4GoTDdzhPQ6ynduFMaoKvG8j5ZuxrUJdvI7z/B4jlzfF2deeakvCuPtVoUAndtlAvZ+9P7sCo3mGPJbx3Q1KfKGwZF1MfGLGCQKJfAEanGwArr+DFArYutr4GdfE2wvuTaM3McPphzZBISHi9jg2cUOVtjPwigcJAjya8V0Gzfamsl/fuwOosWNKg0zSOn+EO2urCymbftkrUxRsJ780H01jdzf7PSuOkI7xbCJ3m7Dz2UzDu+9howvvdmL8QKTtZgOVZ2OpgGxXx4d6ggLaZ4BkAnLy2uSHVxRsJ79Vw3wc4XlpW3lSE19rKX0CxhY8tvO7ngfGE1zJ51g+toJKAQ1bwbIJTYIvLass0oEqsjynAySuFSOtQF28lvEMQ3V1R3kSEdwwUzPCOs7shuvA672XjCW8IBOUFHLKCUYZ1tPXVAS3gLWfB8AA226YLkLp0K+Ftw+jusvKmIbxbPnglBdhB/RYGR+UtS3gF5QUcssJaC1ntU/RMnphnWlgvAM+R6QqkLt1KeMOxsNQlIbzWjsJ1gsmZPW7n5oUJ77ryAoaJYJNBdYyfAxwLghOcvIAFZBpQpi49feFdGM0JCK/PVRyIySmuLIl+czphK01415QXGa/rrQfNgBRe2MXMlXWrA3j/x/QBIHXh6QvvwuYovvDaB3GISAc4CfWbi/IWJ7wrmxKgVwSTDIrijW/woiavvflv+diwuvAMhHf+jCG68EbQXTflTaTfHKZ4ecK7rLyAQ1ZYu5D9VgoGL2jy2ju8LZ286sJzEN7ZmPzYwhtFd52UN5V+kw2KAoV3US2BnxKuoiDXdrZOSTYPNHeFYwPgCoWlk9fyc1KZwBe1mQlOjyy8kXTXRXlT6bcQNU1feBe0DRmu65traMMePaThDjJ5hLhbJL7IsDXUZWchvHO1jCu80XTXQc+S6TcxCqNI4Z3XS6RT1hsPiYe1va2FA7mn18c9crpm6ORVl52H8M44DOMK7zbX1eaRlDedfpMO2MoU3tkrucCAEXbCSDdbHif5AFnrwqEB8IuGTl512ZkI7/tgjiq828bvviJctk+o34SJXqbwztqVQBSvYJ4CUm57S9YHxHARTteAPaihk1dddibC+97qMYXXMqEgwvoePqF+m3POe9U0C+GdcfMiG2FBaAApj5WG9x1kBgW4zGT3QZZfk9AEnrHyIgqv75va/qzOoJT6bX2ylCq87+sNcvSzvl0A0sIkEcR7B/E1CPY6Muzt0jWoi85FeN+mXDzhrTfLi7PMWlhQUv22qh6lCu/7sEHMMfsXWBKJabiCxMKtb5+QBrGLrlMXnY3wvpq88YQ3XkDDH1ZmZVL9tuqPLlZ439YbZMysNBzWy9Yv6/qAvNliH15nF+WhLjob4X1dnaIJb9hnflxZSTKVVr+tnRyXK7yv3QP8hCCTodJx1ceu96KrXJL2I+46wekN/KLdRT510fkI70sjxRLebcqVWXbzJtZvK9OwXOF9qSgyaOyDGhyCyUaTOMmDfL0ScVELZ4PIrsLM+aIuOR/hfdldRxLeJvj7aq4sbrwS6zfTEZaN8D67WJBDfHv7TlQZu3R7snENyKQQ1oBU3ux0zfJjEpvALwteJOFNw9FwZdHZkFq/LQ/ugoX3WXqQs7X1EATAoynuqy2vY4qPf9pHfyHjXvWK7BrqkjMS3udwkjjCi8RjhmLJqkit35aHWMnC++RiQTbw68aY/VvxxtfgpXMrZBOwLuZIyJ5ZZLO65IyE93koxhHemFeF31jwnqbdb341zUh4T551W1cZQLek2CnjtP6CMWmfNQj5RbNAD3XJOQnvk4kXRXjjX534y0LfJddvi8ZP0cL7x8sLpSZY/lKwkwV/pvmEEoIbgF9cXzoCtLI76oJzEt6n5SmK8PqfrE39cOdgsLGbn0rJ9dviFCxaeP/UNYAtBmy9BK+r+WbOPgjB/rxRuKXijrrgnIT3aejEEF7PN4Xb7vw0+MeTp5DPd55Bv7WHYbwPyf04HLxv6i1NwdSEtx/O462H6rHqvBfZ38MspEeEI3y9bAk3brH3eDwKBDwbgt8Y6TGrsAZ1wRsI73QPrDa4aPs3EDGG8HrNxX7umHrvl+fMLPXrX9ru1QzYd36dt3R9LSnhPVQvtayPntr7f7ginSwEZOl/UFDyAImf1kUNGKbCJwRIeeaM5bdYWE5d9TuJm7OvhefSSvrWd25cH4N3tzQKax/pne09v35rhzmVbAYv6V0IjUpIeLtZd4jffYL/Bpq9IgD3DwQlD5DpdP0TkNlk/wlWYQ3qgkMKb/d+VWb0OjoVVrwbAYUXXzbatWOBvYe3d07OvfptVnavND4RzGbHgIGEt188CKp8Fpzao2rr18yA/Z79Y5F+Jdq/dx/Ao+OMZcGewjtvQ3ztPXrY5Wp1OOHFQxp2wgEv3tJzC7ZHv01rZw17j/3KfAMkIryry6LPba6f30Wux9qHTgnezADCuy5qSKusH4Uh3hKr3PDqgkMJb7/cRkfciHBogXDCC89AeTtzhptkxkDF++2wfvDtoUHz0paG8EpPKeEepp/IBOg4Yr1SQB8LX7m58CIdZh/IaxVPpi43kPCu7jLwvbXDGWQw4YWPfV0803tUeWcUDe43eYGAHYHzwVFJCK/4JOfXCC+Ld0Mf2iqtVwnoY+EjtxdeoMT1a9SQ8BqFNajLDSK8rfA18OXEmMKLNodbsmVUeWe8L2hFXc4ZYOWd9TWkILwr+TW9O+en76EOWa8RsPcQvjEL4TU/cSxLeMUHyGHldTAegwkv6OF0PTZFJ/d7W4P95nZ7ElXeWVslAeGVx+oVNHbxHteAHEua35+QTpG2F16gWQLcoDCKJ1OXG0B4XcZyg8lMROEF0+O4n5qCZ3fvUUJYvwlPF3u0743Z2PcEhNfxwXPUzws3mbm1mJ7w2gfyIpUsSHidxjJmQ0QUXiyaylXO8BLefQ1YvzkqELpkzp4exxdep0cZroCW/q1Vke2ducRIX7q98AJBCAFuUBjFk1mWCwqv4xICyYxDK4USXszToPIgYf6Xt/0F1G/ur0+B2+65bVB04XVfF8EE+ANaM/NNtTQttxdeYCDZJ7AoR3hdE61BllM84cViGnT3YjBvxtvhHdRvLu9k/YAZf3NnjNGFV/HeObbe9GjNzI+RihBeYa4i32AUyKsu11x4ndP9BLpnEkh4oavsGkfDFWgX8GarIg2rWSEwZ8OcSR1beFVvHWLrzRe4nprf+pJcSdsLL2LLrP8iNH+EdnFEXay18LrPYGT+xhNe6O6A1nGPSdrrryD9pjB4wYExJ3Kxhdct0u8HbM8zgrayecSq5PTaXniRHlv/wQBxe66oi7UW3rBb1njCi0ii1uAFm/x1SgE/4u7hvYKtDzMjI7bw6voHMnmPQeL6P1Z4zROeWQXyqos1Fl7NDAa2YNGEFzJ39JEqkKS92m1Avyl8nWAJswM8svAqM1NBY6ALIgeA40uyiEoQXsgfWIbwugYl3dCrTDThheI4Vfv3O4hV9brYAf2mNM2hK0IzmhlZeFWD9QtzN/VBhNf+xnAM4QWKDJCsoQjhVZ1WAAM5mvAibnvd/v0OchDz2uj6flOH1BhlPo0svFpPEJhzIYDL7mOF1zxZptUNCnWxtsKr27wFUYgwwosMS+X+/Q4Sy/vyE6ZyNg8iQTN9F1d49S/MIo6gBjuXXa/IxwqvfYrfMoRXt3nTT99owotMOVVbPEDcVC+bJX2/6XdbNu0RV3idb639BzH0R0zSzCsifRuF1wt1sbbCq9u86dsplvAiTk3E04D5Gl5Ma32/qaMvICvu/VfiCq8qmOwGYuhXIYRX/5OieR9BeIFBtK6SUMS0fv2dQ12sqfDqXLxAO8USXmQp1c/rG8DV1JfRqO83fS2Rw8Z3uzqu8AKnKuoyrjVOQnjFmRNBeAHLLkB6Mps7w5bFhj+kCVFAEOFFTB3nK3zPALvIF8+6ut+AoYeEVqUmvEDQCaBOJyzLh3U9KLxoLd2wLDb8IY1lbR8EEV7kYFrZFg/8czZtIbyIk/f9sDGu8AJfDWUy1P+fCFkhMxFewX8XopZuWBZL4fVoCrg//XM2bSK8Jgcj2QkvsPOh8C6SRkLeEoRX6zWzrO2DIMILbTFB9EW9fMEmwmuyTcxOeIHTmx2FdwkKr1W7UHh/gaNUgE388w9sIryAR8TirYzIwgutisD/kbokwJ3PjxVeZUSAVckU3kDCC99EBMp6/oFNhBfwiLwXk5/wIqui/r8EEBgK7yJSyzhh+SUU3v8AB9Ow8ALRjc8BFBReN4CvhlZF/X+h8II/CVVTahknLL+EwotXFApWugMMx9HvByAvl76WFF53KLzQT0LVlFrGCcsvofDiFfXoTgrvCrGFF9iOpCG84llvEcIbIGTaEcsvofDiFaXwuhSTn/Ai2Wn0/yWA8IpnvUUIb4BLgo5YfgmFF68ohdelGArvEhRe6CcpvNvX9gGFl8LrBvLVFF67j6DwmrULhVf1q/NQeFeg8IKNL+bKo/B6YfklFF68ohRel2LyE17gJZI0hPczohp4uLZ9bR9QeCm8biBfzXAywzIZTmbVLhTeX+ALFEBeyAjCa/JENIV3CQov9JNQNaWWccLySyi8Hj+66ZXh5xckeHPNDeCrkSfxKLxLUHit2oXC+wv4AAU2t5/YRHiBJyjez3fyE151IUySs0wawqt/89SkZApvatnJ9EUxLSTUbsBXAw9vTEwLuUQawsu0kH61fRBEeAG/K9qfgPP0JbHdJsJr8lBhdsILOVj0/4fCC/5kiFq6YVkshdejKeA0n8Ae/qVVNhFe/zc5kZrGFt7Nnv4R9r8fK7x8+meWYoUXSPuNpicDIkVfRuMWwou8d5/aY5f6R+0RO79DnPaf8dglMNT52OUsxQov8rz7+9uOTgDT1Pd591ZfS+TZ5dSEF4g7AfKgJ/K8u9jHEYTX/uQkRC3dsCyWwvsf5DXzTv5Zo5JeAij0/aavJuD0nrEw4wrvWf3VgP/90jlJCK/YxyUIL9I/+Cn4E+piKbxOsqP+UciO/IJcvK/NHr7fsLuZ778SV3j1Mw5wSl7aNoDwAuue9G0lCC+yMaXwetb2QRjhRfx0e/ln3wG8iK+mpL7f1DHHiGkxc14UV3j1e0xkFNTQ7kAYlEiuHgEKrxfqYim8TsKLTB7E14B4Gl5Na33NkmO3AAAWhklEQVS/qWsKHIvMHUjHFV71lgTayWJ2snA0W4bwmr9kCAkvfNPpCXWxFF4n4UXCGlrg2ByZpK+Nov8NtQQBh0xzmhlXeNXDFVl9d6DwrtfNO5HSOxGEF/jJAMIL3+33+xYKr5PwQl0KxDUgvtNXMQowK19AHNFzZ1mRhVd8h+yZBlluDtiiLfQI8JOfILwBljhX1MVSeN3O9NW/+o3coYAU7bXVgeGn9DVAaU9nNs+RhVfZP9C0HoLYYcBPUnihn3RFXSyF1014oXGpNnkhRXv1aADDT+cVgZaHOXdGZOHV9Q9k8F6nRIDdEvCTkitze+FF2mX9FyHhFdrFEXWxFF63lof6dFJ6eaFC3qIFkF/RHO020PIw13WxhVcV1wB1znVVRA5M7Y/vpR4uQXiRM18Kr2dtHwQSXshsUYaq1JBN9VYGohAakxdToLmmiC28mgELyed9VUT+o/kVrfSEF7n9aP8NaE6VF9TlUngdlzxIFHWxvEgM70wRqC/SESioan5sRBdexazDhOmE1kw4+NP/oPTa5fbCC4xT89xBVjeGKbzBhBdTRU2WZej0e8Z3ilmkrktEA+V8mW/l6MLrvt5gjXoP5QigB+Y/mIfwBnhkWHx+2Q3LT6Hw/gU6UdLEC4CW5HsBmEbsHJ0N0D2shZ6LL7yu6w3mafo5+AwgvPqflIz77YUXMGUCpOO1ubhG4Q0mvEgixCuuJ+fYoflceCxonLktEZhZvnConoDwup1/7sHOuW94kDMf+0218InbC28ayckovJ61fRBKeFFTz1F50R38jCEDCq/TEATt/gXLMgHhdbL0Ud39qW6AKCdgMArfub3wmuTS/wtkG9mE8VJ4wwkvcgh7w0V5Ud2dO4RBhdfh1jqsu/Mb3RSE10F5Yd39WW6gkbNeJfvbidsLL/CL5tHNYCorg4+h8DoH8kHhq1dkQcOntsl9sAeStwGKk7wxf0ifhPCKyjvCnfOz3AQQBMDjI6z/mwsvcqYRIFXDeqs4oy6Xwuvc9B6CJkztCp7aNtcSfn9uraK1x9ycl5E0hPe7XR23Hs158qiaucYInqQAwrseMIDIpPlqBGbNfkddMIXXWXjR47UL01rLNFik2o25VxQ8lOK7XbbOj/DqsHiknojwXhRyccEZUR/Qlcd2BGk58121EDcVQHjXpR4ZpuufYJHaD8WyYArvC+jx2pXDUoLVZrAWNB/hvWy851/EqWBHy5UFOU9GeL/bYVZ6a58u/41MQETN/ABfiJPw+lLkEwC/lWCeIp+gzFC3iLpgCq+78GK3Rh90c/uk2kd2F8wiP+G9qPnxdZGoj16yu3iino7wXib16a1/Kk8r8H/vBFAE4BfXfxA+N11mXQ6Axg1wf8IomozCG1J4fa2C3fA8t+vKw8lwxSpW4L2mp/OjqvvzyWe3fWPp0C4l4b0wddVjBDfj4Nk3f/NfBNgDAyKz7iD1syrmEOxTwOIQvCWIdWAUTUbhDSq8/oOz7U/DeOU4HDytyO8lP6CB8N6Zem/JvbM0LhIT3jtt33vtQv7za7Mi50iCZwBYFoRXlb0XmlfWjUlkLgW4P7H+xJI76oIpvJqAEjyeKgRmR1aBWdSQJIXXjN85DS3Y6yMR6GRBtsAr64sICe+Q4Ob1A8cAreyOumAKr6bt0Xu9YVho7uSEd3G+FC28f/0ryLBZ1y3AJStNHmOrQogbRkapfRivVVADhTes8MKpCkKw5PFKTXiX07MULbx/N7HIsY+9yqz+IFjLRaTLOEhh62sRMjetghoovIGF98vI62lAu+SeSk14l02fkoX3aVlEjMl1ixEJKpdux/oElL8iplwCflM4rUPGvc3b7sjnUHh1wmvtCcNZHDOJCe9KPsKShfdpWURitQSXLOC9kFXGaui0Yn4SZB4FiCazCmqg8IYW3mRkbfnUO5Ua/rAyKAoW3meLLw2Zccj5XXcGpxgLt1GeCOAXQDajcos4oi6Zwqtt/DScDYuOhtSEd63LyhXe1+4BfkKIJ7O/+PXDOAw9zmEYnFQA8WoIFjvwi5oHYowLp/BqhRfPJGbJyiBMS3jXAiXLFd7XeiLb4PVhiJiMRikQLQBqL8gLsqtwfx/G/HsovOrtRoDLlWrWRkxSwrvqqSxWeN/82sjp2rpMImENZmf43kApiu0Dg83O1ii8GwhviHwiSlZTyKYkvOsv6xQrvG8TAVms12+aIWENdjtrX5ApFCCowW4LoC6awqsXXvi5CCva1QGTkvCuj4hShffdsgxwQRa5cW51QdYbxF1n/3am3dkahXcL4Y1+gc1azoIh7G0LFd45M98+JQwiNFa5uHyBPA1C5QFryOzeGoV3G+GNfMAW4DJmGKRHdQoV3rlpAMik8CA70s3SG+9bATnrhCQ/wC8arkPqsim80H4Det7JCGm4JCO86x4RqKY5CO9sHZEghABD0OzCgBfYjnHdT4I0hyDlGtRlU3gxR0+80AYxBCYZ4RWvLxUpvPNj1P5pR+glKrv4KR+gjCfC2RoyIeV7Hs6oy6bwgh72WMorT51UhDdETdMX3qU4DvsrvlA+5ySO16CaCy5vIGDPMshDXTiFFz3ajKO8DiZLIsLrMKwLFN5F9wrg5BX6GnKUpmDyYjPH/pVky7BmdeEUXjimJIbyusybNIRXOljDapq88C66V4DttbB0YSlKEzB5sadXBHEBftHQxUvh3VB4v8bNYxucjmGTEF7xYA2raerCu+zWRpy862sXligvvskLGizrP2rfvDrUhVN4PaKot44qE0+rbqQgvE66W57wrm1egbEizCds9MUObACD4IWpD5j/hlG8FN5thXfbO2ytY/MmILxuuluc8K5ak4BLVtjgYHnL129xhwfMti44ZO1bV4e6dAqv373B7fI27Fy9c/GF11F3SxPe9V28/Stp4DtUcZ0N6MmI4JAF/MamudrUpVN4PS9sVxu5GzpnQ0XXb0f7+rvqbmHCKziCgLhbIXQVfQ3FzWMVBtg7tz787RtXibp4Cq9vpoz9Fu4G+S2VX1T9Ntk7qnfOpkRRwiv2EDBOhJZEey6e8sJZToSZDyR/sDX8LT+IwutI+L19rwkCUlWnMj8idIkjgxsuWeF1cMADw0S4QgH7uSwDqTTgZyKCQxa4PmG7+qiLp/Aa5IYLbPS2unzNmn67ZU2pLauvMSTiCu9k+NkuDnjAMyDc1sIjyePYvB4DTbD9gR+2PWNUF0/hNUnKOQT09B6UMe+afrtPQLt3vTUukdjC2zdmJ6NuDnj9AZDgh0Sy/P4QQ3k9tlZCQwAuXoeXPzWoy6fw2mRDrkOFN0zquEtFv03A/1nDOfICLdVUeL++zibrpetqA+yH7Q29B+6HtVaAQRj32q7/NODitXv154a6fAqvVRr6EXnQUELpZbih6LdfxRixe5zPaCMjowuvia3v7IC3lwef9VK/ontRe00PYWkDljTjq9Pq8im8du9/mEtvOyBmiXu//d3ANch7jE/06sDI+MLrb/RqnCv6ooQNMRpQ9vPj2+VtaDy3VMI80FsN1s/PqStA4TV8eMlWeidIdjX99ixjo9dh0wR4DVMQXk9NOGn6SO+OkoJNPfcp3TbSW/segQjrD+DrNvY0UHjjCu/FBrHy9fbw8Ydzv7WvolHB8zi0bf4ggPD6+OeVwgX4GoQp5b9NCX/KNvpPCaGSQHSH9YqjrgCF11Z4LxbU0T9Mqe087jM699uMih0h6cVkNxnhRaVXby/qDT8hRYGfr+FGezK9O/tCPVgcHgjDS++oN3/oXl0DCq+18F7Yn3xGW9v5xbe79tubwXujUi8bu/C2+X8CCe9VepWi2A6A0aTXd0khLGTte+rOQWIcRq958IsU+qVfz6w9DRTeJIT3wn7A7N7JU3W/3PttScT2Gg3yspcSEt7LTkWz5BywxQYwUAV59/Y1PNgNtuI7DnbnHUJjAx6cBNLBk1A0VacT3/ZwDLnrU3B2097pFOvu6Qzqyfe+itdOXqL2UMESpbcABdvMwNfwy3QYRn9JasajcuBLCM2tX3yMb0+Q5GjG4eAy2dr+VKW1Cu+HflV8p+6YVoXVs292+1RX3Vp/tf3gFf6q1whpk2ezmX8qsRsqSH+b8Tyc1kcNhCST+iaImZ+NbMdtQM7vvHb94TLMI+emXqI+D4f3iTT1pyHBGqtn36KkXVbL7u2z20tHnb03JEDgk9DSPvfBVmn7Sz9fxua4KsLN5e/PwzD0vf0K8EDYVumN/vnTDVIu4zOZ9H/zt86xK7OIevpJtmQdoqf0e3D7NL8YFyF+IpzQvjCtNwCwi4j/7hwhpaCefqZvbrmiDzmVNtpmCY5SRbqIrl8B0rUeCMkN9fSLIrxAJnDB2h7VP5gZgrtZ72mQTGhCiDPq+RdFeIFQXukkaLM9fxwki1/vaTAP4iXkc1HPvzjCqzfQpHri6dCzQPIL6NedTI5WCMkB9fyLI7zA8Zqw14bfMcsCyS+g97TwaI0QO9QTMJLw6g1UaWsc/s2/iEiOFr3rhkdrhNihnoCRhFdvoEpGn8cLQMkjfbt9axJCFKjndCThBU6DpHsboZ6dSgDJ4NXvH3hrjRBD1DMwlvDqDVTJK1muySuap+pMPLy1Rogl6kkdS3j1Vx5EsSjW5JXMU/2SIyQ4JoSoUE/BaMKrP4iX9KfUwAbR4NW7bdLK7ERI7qinYDTh1UeUiQJUaGCD6I9VLziMJSPEFPWsjie8+hMhKQSqKfL6mthD+oZMJOE1IaVgP63DoZZJMXN3kdfXRJVUbx0i9jkhRaKe1hEnoV4mRdek3UM7ySCeg+md5bw8QYgt6kkYUXj1h2Gib7Iu7nxtEgO/1IsNDV5CjFFP7JizUH0YJoefBnuKIhbie376WLKEnggkpAzUszCm8OpNXikdeHHOBjngVh29zNvChFijntlR950BTN6ynA07+XvVv8nbwoRYo56GUYU3hMl7VjdBurRy3BcNXkLio57bcU9aApi8wD2uZJGNUxq8hCSAeh7GFd4QJm85ORscMiqov5UhDYTYo57ckSdiCJO30T9vkSQOF3v1Bi9jeAmxRz0RY1tA6utrDiZvGcrrklCBBi8hKaCe3rFnYoDra2Uor4vu8tIaIUmgnomxhVdv8rooUv7K65RATB20LGa7IIQAqCd4dOENY7U1mZ+wOWUqD7JbIISoUU/F6MKrN9t2Tj+bc3Le1inmS58Fkw9PEBIE9RyPL7x7dZ2ll97vjNneYdu55csNERFCCAFQT/L4wqs/mncUkEb9rFsanNw+L9SCRQjRop6MCQiv/haF6xnRMUOjd3INPFC7aHhZmJBAqOd5AsIL5HJ0zWyYn9HraO4ijcZQMkICoZ6NKQiv/vEad2/lmNU7bL3za2j6LGwMJSMkFPqpHrvGV/QhZQoVqbLxN0yKFOVqR0PLUDJCQqGe7EkIL5DXRpFkqxmykN5JkzdMHyzncNWaEIKhno9pCK/+fE1lwGUgvSrZBSIa3IKfCSEI6gmZhvACR0U6JWmqpH29O12WXP3VCZ6sERIQ9YRMRHiBt9Kcshn84Zzsc2ydVhX1sRq8s0ZIQNQzMhXh1WeW1b+lUJ8S9DhMg/rUS+/g5Z01QkKinpKpCC+SW8E59uqXKq3A3lZt7H5Br8rxRXdCQqKekskIrz6YF4uQao7JpIw8VIghuteb7QzhJSQo6jmZjvDqT+odXj+fpT4m4O7FVBcJAKGjgZDAqCdlOsKLOBtA5b1GORwi+nun7gxXHLDX6WggJCzqSZmQ8ALOBq9N9DhEcTr0R8A3/QDRXToaCAmMXgZi1/gP+vwD+qCyZ5rzaVPx7Qe/eFpEdyc6GggJjF4KYtf4L/prFL7Ke2Uc+g3cDtPh6H2JAXpKjlcnCAmNelomJbzAzYDLTtrCoqvPAdV36oezRYoaSHd5dYKQ4KjnZVrCCxzZe5ywvZU+Dp1tvEPbn46jWfUQ3WWOBkLCo56YaQkvkCDyKi6mGQ+bsRoOvuZv23dDZbvJB+J3mQySkE1Qz8zEhBd7HLj1iBNYZH8R4KHvVWZm3/fDcB5DqN0ZWgrU16oJIXrUMzM14QWy5YQXmHEcz8OVQ//G4fYXl38R9hALOXe0OHkkhMiop2Zywgu5eS8SU3TQFPh2nJn3mxCyhnpuJie8mJv3IjIh3A2JsMeSCQfxwBBC3lBPzvSEF3PzXmSmWH8m5mbgVWFCtmLQkqJaoakbTSJ6k6NGI9wYwUsIcQcKWL3SFmjjHdHAtgT3MoSQhIFCVm8cCotbhc1dpmgghCgBHln4oT3GrrshDeju/ubBGiFED64437tissKcPV5GTtF3TwhJnA7XnEL8DXuftBFD7NoTQjIEPmC7kf91itpn5eGNNUIIROOxz/7+boespddPdpmSjBACgoc25C69nrLLm8KEEBjg2eFn6T1l6ev1lV0GNBBCPKg8Fej7u8tOg0Zf2aXuEkK88Ffe7z6ry2yVwdObWX0wISQ9Tv469D0NmXgc6sHi1TcG8BJCPPHeeN84ZGAFVmhqoGeou4QQb2yU93s6Je353HdGTxzz4gQhxAAj5f3+3h0TdTnsT14hy3/hxQlCiAmGD64nqL2GqkvdJYRY4Xd5+JVdSj6H0VJ1qbuEEDtslff7u+2qBK521dXByK/7gLpLCLHDWnm/r4ZvzOSRzflk/0nUXUKIJQGU90I/jBEs3yCi+03dJYRY09gEub6z66oNfb77qgsiut/UXUJIAMyiymboT+HVd1+dDMMz3qDuEkICEFJ5r/TdMAYJNqvHIZid+4D3JgghQQitvDf6w1BZ6W89HodDaMm9wXvChJBAeDyAqWV3sX+PI3b21owXwe160wjddai7hJBgGGSJVNP3/TBcRXgcF/3A++vfXv7V6fKPt69hm0EGIEJIvlTGVw5QpovCbmnSrsG854SQsHi+w1YgO+ouISQw+00Oq/KB71oSQsIT5hJbrjB8lxCyCZuEleUBw3cJIRtxjK13idAyjIwQshlnHrFdmHisRgjZEB6xfX/3PFYjhGxKsGxl2XCK3QWEkM/jsx29vK1GCInB+MGOXt6aIITEoYmQFyENOrp3CSGx2DBdWUIwiowQEpN9IolqtmQXJFs7IYS48nnRDYxmIIRE57MuU0wxH6UnhJAf6g86YzvwVI0QkgbHDzF6GbxLCEmHzzB6ae4SQpKifKOX5i4hJDXqwsMbTjR3CSHpUXJ4w47BDISQJGlOsfUxEC0fmiCEJMu+yEO2A6+qEUJSpirO38ArE4SQ1GnKSpzTHmM3KCGEyNQFvULMWAZCSCaMhbh66dwlhGTEuYB0kT2du4SQvKgyl17KLiEkQ3KW3omPTBBC8iRX6aXsEkIyJkfp7ZkNhxCSN9UutpDqoG+XEFIAOQWXdfvYrUUIISZkcqWiHRi3Swgph2ZI3tk7VbylRggpjHPSmdI7unYJISVSp2r2Tkcau4SQYknQ7G1p7BJCCqdJK77sQM8uIeQTqI+JuBx2R4YxEEI+hv0put1L1SWEfBz1MaL2Hqi6hJDPpK4OEZ5oazv6dQkhH824rdOhH3gpmBBCvprzNuK7O51p6hJCyIPQ4tsPFF1CCHlnPB4CBJrtuiPdC4QQskwzDp1ZHsn+dOS1NEIIcWJ/lV+PiIe2Pw0jI8YIIUTNOA5DrxHgqT8Mw0jPAiGEeDNeJXg49Vee3MC72x9d/u44Um8JIYnxDzSKNZF3X54QAAAAAElFTkSuQmCC" alt="Infobip">
+    <div class="brand-sep"></div>
+    <span class="brand-tag">⚽ Mundial 2022</span>
+  </a>
+  <button class="nav-btn" onclick="showPage('p1',this,1)">1 · World Cup Effect</button>
+  <button class="nav-btn" onclick="showPage('p2',this,2)">2 · Building for the Moment</button>
+  <button class="nav-btn" onclick="showPage('p3',this,3)">3 · Game Time</button>
+  <button class="nav-btn" onclick="showPage('p4',this,4)">4 · What Drove the Growth</button>
+  <div class="toggle-group">
+    <button class="toggle-btn on-21" id="btn21" onclick="setYear(2021)">2021</button>
+    <button class="toggle-btn on-both" id="btnBoth" onclick="setYear(0)">BOTH</button>
+    <button class="toggle-btn on-22" id="btn22" onclick="setYear(2022)">2022</button>
+  </div>
+</nav>
+
+<div class="page-dots" id="pageDots" style="display:none">
+  <div class="dot active" onclick="navDot(0)"></div>
+  <div class="dot" onclick="navDot(1)"></div>
+  <div class="dot" onclick="navDot(2)"></div>
+  <div class="dot" onclick="navDot(3)"></div>
+</div>
+
+<!-- Ball canvas -->
+<canvas id="ballCanvas"></canvas>
+
+<div class="pages-container">
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 0 — Intro / Cover
+═══════════════════════════════════════════════════════ -->
+<div id="p0" class="page intro-page active">
+  <div class="intro-bg-ball">⚽</div>
+  <div class="intro-content">
+    <img class="intro-logo" src="data:image/png;base64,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" alt="Infobip">
+    <div class="intro-eyebrow">LatAm · Revenue Impact Analysis</div>
+    <h1 class="intro-title">WORLD<br><span>CUP</span></h1>
+    <p class="intro-sub">How the world's biggest tournament<br>reshaped Infobip LatAm's commercial strategy</p>
+    <div class="intro-stats">
+      <div class="istat">
+        <span class="istat-val">+103%</span>
+        <span class="istat-label">Pre-WC YoY</span>
+      </div>
+      <div class="istat-sep"></div>
+      <div class="istat">
+        <span class="istat-val">+58.7%</span>
+        <span class="istat-label">WC YoY</span>
+      </div>
+      <div class="istat-sep"></div>
+      <div class="istat">
+        <span class="istat-val">+109%</span>
+        <span class="istat-label">Avg Deal Size</span>
+      </div>
+    </div>
+    <button class="intro-cta" onclick="startPresentation()">View Analysis &nbsp;⚽</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 1 — The World Cup Effect
+═══════════════════════════════════════════════════════ -->
+<div id="p1" class="page">
+  <div class="page-title">The <span>World Cup</span> Effect</div>
+  <div class="page-sub">Revenue overview 2021 vs 2022 · Impact by phase</div>
+
+  <!-- KPIs -->
+  <div class="grid-3" style="margin-bottom:16px">
+    <div class="kpi-card">
+      <span class="kpi-label">Base (Jan–Aug) YoY</span>
+      <span class="kpi-value neg">−25.5%</span>
+      <span class="kpi-sub" style="color:var(--text2)">$5.98M → $4.45M</span>
+    </div>
+    <div class="kpi-card" style="border-color: var(--orange);">
+      <span class="kpi-label">Pre-WC (Sep–Oct) YoY</span>
+      <span class="kpi-value pos">+103%</span>
+      <span class="kpi-sub" style="color:var(--text2)">$653K → $1.33M</span>
+    </div>
+    <div class="kpi-card" style="border-color: var(--orange);">
+      <span class="kpi-label">WC (Nov–Dec) YoY</span>
+      <span class="kpi-value pos">+58.7%</span>
+      <span class="kpi-sub" style="color:var(--text2)">$1.36M → $2.16M</span>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Bar chart phases -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Revenue by Phase — 2021 vs 2022</div>
+        <div class="chart-actions">
+          <button class="chart-btn active-cb" id="btnPhaseAbs" onclick="togglePhaseView('abs')">$</button>
+          <button class="chart-btn" id="btnPhaseYoY" onclick="togglePhaseView('yoy')">YoY %</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="barPhase"></canvas>
+      </div>
+    </div>
+
+    <!-- Monthly line chart -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Monthly Revenue 2021 vs 2022</div>
+        <div class="chart-actions">
+          <button class="phase-highlight-btn" id="phBase" onclick="highlightPhase('base')">Base</button>
+          <button class="phase-highlight-btn" id="phPreWC" onclick="highlightPhase('prewc')">Pre-WC</button>
+          <button class="phase-highlight-btn active-ph" id="phWC" onclick="highlightPhase('wc')">⚽ WC</button>
+          <button class="phase-highlight-btn" id="phAll" onclick="highlightPhase('all')">All</button>
+        </div>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="lineMonthly"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Nov-Dic weight -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Nov–Dec Share of Annual Revenue</div>
+      <br>
+      <div class="phase-row">
+        <div class="phase-label"><span>2021 — Nov-Dec / Total</span><span style="color:var(--text2)">17%</span></div>
+        <div class="bar-wrap"><div class="bar-fill" data-w="17%" style="width:0%; background:var(--gray21)"></div></div>
+      </div>
+      <br>
+      <div class="phase-row">
+        <div class="phase-label"><span>2022 — Nov-Dec / Total</span><span style="color:var(--orange)">27.2%</span></div>
+        <div class="bar-wrap"><div class="bar-fill" data-w="27.2%" style="width:0%; background:var(--orange)"></div></div>
+      </div>
+      <br>
+      <p style="font-size:12px; color:var(--text2); margin-top:12px">The World Cup Q4 doubled its relative share of annual revenue.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Phase Summary</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Phase</th><th>Rev 2021</th><th>Rev 2022</th><th>YoY</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Jan–Aug (Base)</td>
+            <td>$5.98M</td>
+            <td>$4.45M</td>
+            <td><span class="badge badge-neg">−25.5%</span></td>
+          </tr>
+          <tr>
+            <td>Sep–Oct (Pre-WC)</td>
+            <td>$653K</td>
+            <td>$1.33M</td>
+            <td><span class="badge badge-pos">+103%</span></td>
+          </tr>
+          <tr>
+            <td>Nov–Dec (WC)</td>
+            <td>$1.36M</td>
+            <td>$2.16M</td>
+            <td><span class="badge badge-pos">+58.7%</span></td>
+          </tr>
+          <tr style="font-weight:600">
+            <td>Full Year</td>
+            <td>$7.99M</td>
+            <td>$7.94M</td>
+            <td><span class="badge" style="background:#1c1c1c; color:var(--text2)">−0.6%</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 2 — Building for the Moment (Sep-Oct)
+═══════════════════════════════════════════════════════ -->
+<div id="p2" class="page">
+  <div class="page-title">Building for the <span>Moment</span></div>
+  <div class="page-sub">Sep–Oct 2021 vs 2022 · Pre-World Cup behavior shift</div>
+
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="kpi-card" style="border-color:var(--orange)">
+      <span class="kpi-label">Revenue</span>
+      <span class="kpi-value pos">+103%</span>
+      <span class="kpi-sub" style="color:var(--text2)">$653K → $1.33M</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Opps Created</span>
+      <span class="kpi-value neg">−22%</span>
+      <span class="kpi-sub" style="color:var(--text2)">982 → 768</span>
+    </div>
+    <div class="kpi-card" style="border-color:var(--orange)">
+      <span class="kpi-label">Avg Deal Size</span>
+      <span class="kpi-value pos">+180%</span>
+      <span class="kpi-sub" style="color:var(--text2)">$2,067 → $5,792</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Win Rate</span>
+      <span class="kpi-value neg">−7.5%</span>
+      <span class="kpi-sub" style="color:var(--text2)">32.2% → 29.8%</span>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Metrics Comparison — Pre-WC</div>
+      <br>
+      <div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr; padding-bottom:8px; border-bottom:1px solid var(--grid)">
+        <span style="font-size:11px; color:var(--text2); font-weight:600; letter-spacing:.6px">METRIC</span>
+        <span style="font-size:11px; color:var(--gray21); font-weight:600; letter-spacing:.6px; text-align:right">2021</span>
+        <span style="font-size:11px; color:var(--orange); font-weight:600; letter-spacing:.6px; text-align:right">2022</span>
+        <span style="font-size:11px; color:var(--text2); font-weight:600; letter-spacing:.6px; text-align:right">YoY</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Revenue</span>
+        <span class="metric-val" style="color:var(--gray21)">$653K</span>
+        <span class="metric-val" style="color:var(--orange)">$1.33M</span>
+        <span class="metric-val pos">+103%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Opps Created</span>
+        <span class="metric-val" style="color:var(--gray21)">982</span>
+        <span class="metric-val" style="color:var(--orange)">768</span>
+        <span class="metric-val neg">−22%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Avg Deal Size</span>
+        <span class="metric-val" style="color:var(--gray21)">$2,067</span>
+        <span class="metric-val" style="color:var(--orange)">$5,792</span>
+        <span class="metric-val pos">+180%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Win Rate</span>
+        <span class="metric-val" style="color:var(--gray21)">32.2%</span>
+        <span class="metric-val" style="color:var(--orange)">29.8%</span>
+        <span class="metric-val neg">−7.5%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Avg Deal Size vs Opps Created — Pre-WC</div>
+      <div class="chart-wrap">
+        <canvas id="barPreWC"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="card">
+    <div class="card-title">Strategic Insights — Sep-Oct</div>
+    <br>
+    <div class="insights-grid">
+      <div class="insight">
+        Brands <strong>bet bigger</strong>: fewer deals but +180% in average size ($2,067 → $5,792). The pipeline concentrated on high-value opportunities.
+      </div>
+      <div class="insight">
+        <strong>Revenue more than doubled</strong> (+103%) despite −22% fewer opportunities — a signal that pre-World Cup campaigns already had scale and defined budgets.
+      </div>
+      <div class="insight">
+        Win Rate dipped slightly (32.2% → 29.8%): more competition or more complex deals. Lower volume more than offset by higher ticket size.
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 3 — Game Time (Nov-Dic)
+═══════════════════════════════════════════════════════ -->
+<div id="p3" class="page">
+  <div class="page-title"><span>Game</span> Time</div>
+  <div class="page-sub">Nov–Dec 2021 vs 2022 · Execution during the World Cup</div>
+
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="kpi-card" style="border-color:var(--orange)">
+      <span class="kpi-label">Revenue</span>
+      <span class="kpi-value pos">+58.7%</span>
+      <span class="kpi-sub" style="color:var(--text2)">$1.36M → $2.16M</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-label">Opps Created</span>
+      <span class="kpi-value neg">−36%</span>
+      <span class="kpi-sub" style="color:var(--text2)">848 → 539</span>
+    </div>
+    <div class="kpi-card" style="border-color:var(--orange)">
+      <span class="kpi-label">Avg Deal Size</span>
+      <span class="kpi-value pos">+101%</span>
+      <span class="kpi-sub" style="color:var(--text2)">$4,232 → $8,489</span>
+    </div>
+    <div class="kpi-card" style="border-color:var(--orange)">
+      <span class="kpi-label">Win Rate</span>
+      <span class="kpi-value pos">+24%</span>
+      <span class="kpi-sub" style="color:var(--text2)">37.9% → 47.1%</span>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Metrics Comparison — WC</div>
+      <br>
+      <div style="display:grid; grid-template-columns: 2fr 1fr 1fr 1fr; padding-bottom:8px; border-bottom:1px solid var(--grid)">
+        <span style="font-size:11px; color:var(--text2); font-weight:600; letter-spacing:.6px">METRIC</span>
+        <span style="font-size:11px; color:var(--gray21); font-weight:600; letter-spacing:.6px; text-align:right">2021</span>
+        <span style="font-size:11px; color:var(--orange); font-weight:600; letter-spacing:.6px; text-align:right">2022</span>
+        <span style="font-size:11px; color:var(--text2); font-weight:600; letter-spacing:.6px; text-align:right">YoY</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Revenue</span>
+        <span class="metric-val" style="color:var(--gray21)">$1.36M</span>
+        <span class="metric-val" style="color:var(--orange)">$2.16M</span>
+        <span class="metric-val pos">+58.7%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Opps Created</span>
+        <span class="metric-val" style="color:var(--gray21)">848</span>
+        <span class="metric-val" style="color:var(--orange)">539</span>
+        <span class="metric-val neg">−36%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Avg Deal Size</span>
+        <span class="metric-val" style="color:var(--gray21)">$4,232</span>
+        <span class="metric-val" style="color:var(--orange)">$8,489</span>
+        <span class="metric-val pos">+101%</span>
+      </div>
+      <div class="metric-row">
+        <span class="metric-name">Win Rate</span>
+        <span class="metric-val" style="color:var(--gray21)">37.9%</span>
+        <span class="metric-val" style="color:var(--orange)">47.1%</span>
+        <span class="metric-val pos">+24%</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Journey — Avg Deal Size vs Win Rate</div>
+      <div class="chart-wrap">
+        <canvas id="scatterWC"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <div class="card">
+    <div class="card-title">Strategic Insights — Nov-Dec</div>
+    <br>
+    <div class="insights-grid">
+      <div class="insight">
+        <strong>Fewer deals, bigger bets</strong>: −36% opps but Avg Deal Size +101% ($4,232 → $8,489). Brands arrived at the tournament with assigned budgets, ready to execute.
+      </div>
+      <div class="insight">
+        <strong>Win Rate +24%</strong> (37.9% → 47.1%): the WC pipeline was higher quality. Deals that entered during the tournament had a higher probability of closing.
+      </div>
+      <div class="insight">
+        <strong>The World Cup saved Q4</strong>: with a Jan–Aug base of −25.5%, the Nov–Dec spike (+58.7%) brought the year almost to break-even with 2021.
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE 4 — What Drove the Growth
+═══════════════════════════════════════════════════════ -->
+<div id="p4" class="page">
+  <div class="page-title">What Drove the <span>Growth</span></div>
+  <div class="page-sub">Products & Industries · Key revenue drivers in 2022</div>
+
+  <div class="grid-2" style="margin-bottom:16px">
+
+    <!-- Industries Pre-WC -->
+    <div class="card">
+      <div class="card-title">Top Industries Pre-WC · Delta USD (Sep–Oct)</div>
+      <div class="chart-wrap">
+        <canvas id="barIndPreWC"></canvas>
+      </div>
+    </div>
+
+    <!-- Industries WC -->
+    <div class="card">
+      <div class="card-title">Top Industries During WC · Delta USD (Nov–Dec)</div>
+      <div class="chart-wrap">
+        <canvas id="barIndWC"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <!-- Products — story cards -->
+    <div class="card">
+      <div class="card-title">Top Products — Role by Phase</div>
+      <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px">
+
+        <!-- SMS -->
+        <div class="prod-story-card">
+          <div class="psc-top">
+            <span class="psc-name">SMS</span>
+            <span class="psc-role" style="background:rgba(255,102,0,.12); color:var(--orange)">Mass Execution</span>
+          </div>
+          <div class="psc-phases">
+            <div class="psc-phase">
+              <span class="psc-phase-label">Pre-WC</span>
+              <span class="psc-phase-val" style="color:var(--text2)">+3%</span>
+            </div>
+            <div class="psc-arrow">→</div>
+            <div class="psc-phase psc-phase-wc">
+              <span class="psc-phase-label" style="color:var(--orange)">⚽ WC</span>
+              <span class="psc-phase-val pos" style="font-size:20px">+84%</span>
+            </div>
+          </div>
+          <p class="psc-note">Held back for the moment. Deployed at massive scale during the tournament.</p>
+        </div>
+
+        <!-- Moments -->
+        <div class="prod-story-card" style="border-color: rgba(255,102,0,.3)">
+          <div class="psc-top">
+            <span class="psc-name">Moments</span>
+            <span class="psc-role" style="background:rgba(255,102,0,.18); color:var(--orange)">⭐ Star Product</span>
+          </div>
+          <div class="psc-phases">
+            <div class="psc-phase">
+              <span class="psc-phase-label">Pre-WC</span>
+              <span class="psc-phase-val pos">+28%</span>
+            </div>
+            <div class="psc-arrow">→</div>
+            <div class="psc-phase psc-phase-wc">
+              <span class="psc-phase-label" style="color:var(--orange)">⚽ WC</span>
+              <span class="psc-phase-val pos" style="font-size:20px; color:#f97316">+266%</span>
+            </div>
+          </div>
+          <p class="psc-note">Not a mass blast — personalized journeys activated in real time.</p>
+        </div>
+
+        <!-- Email Validation -->
+        <div class="prod-story-card">
+          <div class="psc-top">
+            <span class="psc-name">Email Validation</span>
+            <span class="psc-role" style="background:rgba(85,85,85,.25); color:#aaa">Prep tool</span>
+          </div>
+          <div class="psc-phases">
+            <div class="psc-phase psc-phase-wc">
+              <span class="psc-phase-label">Pre-WC</span>
+              <span class="psc-phase-val pos" style="font-size:20px; color:#f97316">+383%</span>
+            </div>
+            <div class="psc-arrow" style="color:var(--grid)">→</div>
+            <div class="psc-phase" style="opacity:.4">
+              <span class="psc-phase-label">⚽ WC</span>
+              <span class="psc-phase-val" style="color:var(--text2)">n/a</span>
+            </div>
+          </div>
+          <p class="psc-note">Brands cleaned their databases in Sep–Oct to run clean campaigns during the World Cup.</p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Product chart -->
+    <div class="card">
+      <div class="card-title">Products YoY % · Pre-WC vs During WC</div>
+      <div class="chart-wrap">
+        <canvas id="barProducts"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Key Insights -->
+  <div class="card">
+    <div class="card-title">6 Key Insights from the 2022 World Cup</div>
+    <br>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px">
+      <div class="insight"><strong>1. The World Cup saved Q4</strong> — Jan-Aug fell −24.5% but Nov-Dec grew +57.7%. Without the tournament, the year would have been negative.</div>
+      <div class="insight"><strong>2. Q4 doubled its weight</strong> — Nov-Dec went from 17% to 27% of annual revenue. The tournament reshaped seasonality.</div>
+      <div class="insight"><strong>3. Fewer deals, bigger bets</strong> — −36% opps but Avg Deal Size +101% ($4,232 → $8,489). Brands bet at scale.</div>
+      <div class="insight"><strong>4. Build then execute</strong> — Brands prepared in Sep-Oct (+180% deal size), executed in Nov-Dec (+101% deal size + Win Rate +24%).</div>
+      <div class="insight"><strong>5. SMS held for the moment</strong> — From +3% pre-WC to +84% during the tournament. Mass execution channel activated on matchday.</div>
+      <div class="insight"><strong>6. Moments = precision marketing</strong> — +266% during WC: not a mass blast, but personalized journeys activated in real time.</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /pages-container -->
+
+<script>
+// ── HELPERS ──
+const orange = '#FF6600';
+const gray21 = '#555555';
+const grid   = '#333333';
+const text2  = '#999999';
+
+Chart.defaults.color = text2;
+Chart.defaults.borderColor = grid;
+Chart.defaults.font.family = "'Inter', 'Segoe UI', Arial, sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.font.weight = '500';
+
+const baseOptions = {
+  responsive: true,
+  maintainAspectRatio: true,
+  plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } }
+};
+
+const fmtAmt = v => v >= 1000000 ? '$'+(v/1000000).toFixed(1)+'M' : '$'+(v/1000).toFixed(0)+'K';
+
+// ── PAGE NAVIGATION ──
+// p0=intro(0), p1-p4 = slides 1-4
+const pageIds = ['p0','p1','p2','p3','p4'];
+let currentPage = 0;
+const SLIDE_MS = 350;
+
+function showPage(id, btn, index) {
+  if (index === currentPage) return;
+
+  const nav      = document.getElementById('mainNav');
+  const dots     = document.getElementById('pageDots');
+  const direction = index > currentPage ? 1 : -1;
+  const outgoing  = document.getElementById(pageIds[currentPage]);
+  const incoming  = document.getElementById(id);
+
+  // Nav & dots visibility
+  if (index === 0) {
+    nav.classList.add('nav-hidden');
+    dots.style.display = 'none';
+  } else {
+    nav.classList.remove('nav-hidden');
+    dots.style.display = 'flex';
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    // dots map to pages 1-4 (dot index = page index - 1)
+    document.querySelectorAll('.dot').forEach((d,i) => d.classList.toggle('active', i === index - 1));
+  }
+
+  // Slide out
+  outgoing.classList.add(direction > 0 ? 'anim-out-left' : 'anim-out-right');
+  // Slide in
+  incoming.classList.add('active');
+  incoming.classList.add(direction > 0 ? 'anim-in-right' : 'anim-in-left');
+
+  setTimeout(() => {
+    outgoing.classList.remove('active', 'anim-out-left', 'anim-out-right');
+    incoming.classList.remove('anim-in-right', 'anim-in-left');
+  }, SLIDE_MS + 30);
+
+  currentPage = index;
+
+  // Page-specific animations
+  if (index === 1 || index === 4) animateBars();
+  animateKPIs(id);
+  triggerMiniBall(direction);
+}
+
+// ── MINI BALL on page change ──
+function triggerMiniBall(direction) {
+  const canvas = document.getElementById('ballCanvas');
+  const ctx    = canvas.getContext('2d');
+  const W = window.innerWidth;
+  const STRIP = 64; // only render a thin strip at the bottom
+  canvas.width  = W;
+  canvas.height = STRIP;
+  canvas.style.cssText = `position:fixed;bottom:0;left:0;width:100%;height:${STRIP}px;z-index:9999;pointer-events:none;display:block;top:auto;`;
+
+  const R = 16;
+  const CY = STRIP / 2 + 4;
+  const FRAMES = 22;
+  let frame = 0, rot = 0;
+
+  function getX(f) {
+    const p = f / FRAMES;
+    return direction > 0 ? -R*2 + (W + R*4) * p : W + R*2 - (W + R*4) * p;
+  }
+
+  function drawMiniBall(cx) {
+    // body
+    const g = ctx.createRadialGradient(cx - R*.3, CY - R*.3, R*.05, cx, CY, R);
+    g.addColorStop(0, '#eee'); g.addColorStop(1, '#888');
+    ctx.beginPath(); ctx.arc(cx, CY, R, 0, Math.PI*2);
+    ctx.fillStyle = g;
+    ctx.shadowColor = 'rgba(255,102,0,0.7)'; ctx.shadowBlur = 10;
+    ctx.fill(); ctx.shadowBlur = 0;
+    // single center patch
+    ctx.save(); ctx.translate(cx, CY); ctx.rotate(rot);
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI/2 + (i/5)*Math.PI*2;
+      i===0 ? ctx.moveTo(Math.cos(a)*R*.3, Math.sin(a)*R*.3)
+            : ctx.lineTo(Math.cos(a)*R*.3, Math.sin(a)*R*.3);
+    }
+    ctx.closePath(); ctx.fillStyle = '#111'; ctx.fill();
+    ctx.restore();
+    // rim
+    ctx.beginPath(); ctx.arc(cx, CY, R, 0, Math.PI*2);
+    ctx.strokeStyle = 'rgba(255,102,0,0.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, W, STRIP);
+    if (frame >= FRAMES) {
+      canvas.style.display = 'none';
+      canvas.style.cssText = `position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:none;`;
+      return;
+    }
+    rot += (direction > 0 ? 1 : -1) * 0.15;
+    drawMiniBall(getX(frame));
+    frame++;
+    requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+// dots 0-3 map to pages 1-4
+function navDot(dotIndex) {
+  const navBtns = document.querySelectorAll('.nav-btn');
+  showPage(pageIds[dotIndex + 1], navBtns[dotIndex], dotIndex + 1);
+}
+
+// ── INTRO: canvas ball animation ──
+function startPresentation() {
+  const canvas = document.getElementById('ballCanvas');
+  // Draw at half resolution, display at full size — 4× fewer pixels to process
+  const DPR = 0.5;
+  canvas.width  = window.innerWidth  * DPR;
+  canvas.height = window.innerHeight * DPR;
+  canvas.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;pointer-events:none;display:block;';
+  const ctx = canvas.getContext('2d');
+
+  const W = canvas.width, H = canvas.height;
+  const R = Math.round(Math.min(W, H) * 0.055);
+  const FRAMES = 60;
+  let frame = 0, rot = 0, navigated = false;
+  const sparks = [];
+  // Pre-bake trail as simple positions only
+  const trail = [];
+
+  // Pre-create the body gradient once (reuse every frame)
+  const bodyGrad = ctx.createRadialGradient(-R*.38, -R*.38, R*.04, 0, 0, R);
+  bodyGrad.addColorStop(0, '#f5f5f5');
+  bodyGrad.addColorStop(0.4, '#d0d0d0');
+  bodyGrad.addColorStop(1, '#888');
+
+  function getPos(f) {
+    const p = Math.min(f, FRAMES) / FRAMES;
+    return {
+      x: -R*3 + (W + R*6) * p,
+      y: H*.78 - Math.sin(p * Math.PI) * H*.58
+    };
+  }
+
+  function pentagon(cx, cy, r, startAngle) {
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = startAngle + (i/5)*Math.PI*2;
+      i===0 ? ctx.moveTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r)
+            : ctx.lineTo(cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+    }
+    ctx.closePath();
+  }
+
+  function drawBall(glow) {
+    // Single soft glow ring (no shadowBlur)
+    ctx.beginPath(); ctx.arc(0, 0, R+14, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,102,0,${glow*.18})`; ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, R+6, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,102,0,${glow*.28})`; ctx.fill();
+    // Body (reuse pre-baked gradient)
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI*2);
+    ctx.fillStyle = bodyGrad; ctx.fill();
+    // Pentagon patches
+    ctx.fillStyle = '#111';
+    pentagon(0, 0, R*.3, -Math.PI/2); ctx.fill();
+    for (let i = 0; i < 5; i++) {
+      const a = (i/5)*Math.PI*2 - Math.PI/2;
+      pentagon(Math.cos(a)*R*.63, Math.sin(a)*R*.63, R*.26, a+Math.PI/5);
+      ctx.fill();
+    }
+    // Orange rim (no shadowBlur)
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(255,102,0,${.5+glow*.5})`;
+    ctx.lineWidth = 2.5; ctx.stroke();
+    // Specular
+    ctx.beginPath();
+    ctx.ellipse(-R*.3, -R*.32, R*.17, R*.11, -.4, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill();
+  }
+
+  function spawnSparks(x, y) {
+    for (let i = 0; i < 3; i++) {
+      sparks.push({
+        x, y,
+        vx: (Math.random()-.5)*7, vy: (Math.random()-1.4)*5,
+        life: 1, size: 2+Math.random()*3,
+        col: Math.random()>.4 ? '#FF6600' : '#fff'
+      });
+    }
+  }
+
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+
+    if (frame > FRAMES+20 && sparks.length===0) {
+      canvas.style.display = 'none'; return;
+    }
+
+    const pos  = getPos(frame);
+    const prog = Math.min(frame, FRAMES) / FRAMES;
+    const glow = 0.4 + Math.sin(prog*Math.PI)*0.6;
+    rot += ((W+R*6)/FRAMES)*0.022;
+
+    // Trail — simple alpha circles, no radial gradients
+    if (frame < FRAMES) trail.push({x: pos.x, y: pos.y});
+    if (trail.length > 18) trail.shift();
+    ctx.save();
+    trail.forEach((p, i) => {
+      const t = i / trail.length;
+      ctx.globalAlpha = t * .45;
+      ctx.fillStyle = '#FF6600';
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, R * t * .9, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    // Speed lines
+    if (frame < FRAMES) {
+      ctx.save(); ctx.globalAlpha = 0.1 * glow;
+      ctx.strokeStyle = '#FF6600';
+      for (let i = 0; i < 5; i++) {
+        const len = R*(2.5+Math.random()*2);
+        ctx.lineWidth = .8+Math.random();
+        ctx.beginPath();
+        ctx.moveTo(pos.x-R*1.3-len, pos.y+(i-2)*R*.6);
+        ctx.lineTo(pos.x-R*1.3,     pos.y+(i-2)*R*.6);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Sparks — no shadowBlur
+    if (frame < FRAMES && frame%3===0) spawnSparks(pos.x, pos.y);
+    ctx.save();
+    for (let i = sparks.length-1; i>=0; i--) {
+      const s = sparks[i];
+      s.x+=s.vx; s.y+=s.vy; s.vy+=.2; s.life-=.05;
+      if (s.life<=0) { sparks.splice(i,1); continue; }
+      ctx.globalAlpha = s.life;
+      ctx.fillStyle = s.col;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.size*s.life, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Ball
+    if (frame <= FRAMES) {
+      const scale = .75 + Math.sin(prog*Math.PI)*.35;
+      ctx.save();
+      ctx.translate(pos.x, pos.y); ctx.scale(scale,scale); ctx.rotate(rot);
+      drawBall(glow);
+      ctx.restore();
+    }
+
+    // Flash
+    if (frame>=FRAMES-3 && frame<=FRAMES+8) {
+      ctx.fillStyle = `rgba(255,102,0,${(1-Math.abs(frame-FRAMES)/8)*.15})`;
+      ctx.fillRect(0,0,W,H);
+    }
+
+    if (frame===FRAMES-8 && !navigated) {
+      navigated = true;
+      showPage('p1', document.querySelectorAll('.nav-btn')[0], 1);
+    }
+
+    frame++;
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+}
+
+// ── KPI COUNT-UP ANIMATION ──
+function animateKPIs(pageId) {
+  const page = document.getElementById(pageId);
+  page.querySelectorAll('.kpi-value[data-target]').forEach(el => {
+    const target = parseFloat(el.dataset.target);
+    const prefix = el.dataset.prefix || '';
+    const suffix = el.dataset.suffix || '';
+    const decimals = el.dataset.decimals ? parseInt(el.dataset.decimals) : 0;
+    let start = null;
+    const duration = 600;
+    function step(ts) {
+      if (!start) start = ts;
+      const pct = Math.min((ts - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - pct, 3);
+      el.textContent = prefix + (target * ease).toFixed(decimals) + suffix;
+      if (pct < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  });
+}
+
+// ── ANIMATED PROGRESS BARS ──
+function animateBars() {
+  document.querySelectorAll('.bar-fill[data-w]').forEach(el => {
+    el.style.width = '0%';
+    setTimeout(() => { el.style.width = el.dataset.w; }, 80);
+  });
+}
+
+// ── YEAR TOGGLE ──
+let yearMode = 0; // 0=both, 2021, 2022
+const yearCharts = []; // registered charts that respond to year toggle
+
+function registerYearChart(chart, ds21idx, ds22idx) {
+  yearCharts.push({ chart, ds21idx, ds22idx });
+}
+
+function setYear(yr) {
+  yearMode = yr;
+  ['btn21','btnBoth','btn22'].forEach(id => {
+    const el = document.getElementById(id);
+    el.className = 'toggle-btn';
+  });
+  if (yr === 2021) document.getElementById('btn21').classList.add('on-21');
+  else if (yr === 2022) document.getElementById('btn22').classList.add('on-22');
+  else document.getElementById('btnBoth').classList.add('on-both');
+
+  yearCharts.forEach(({ chart, ds21idx, ds22idx }) => {
+    const show21 = yr === 0 || yr === 2021;
+    const show22 = yr === 0 || yr === 2022;
+    if (ds21idx !== null) {
+      chart.setDatasetVisibility(ds21idx, show21);
+    }
+    if (ds22idx !== null) {
+      chart.setDatasetVisibility(ds22idx, show22);
+    }
+    chart.update('active');
+  });
+}
+
+// ── P1: BAR PHASE — $ vs YoY toggle ──
+const phaseAbsData = {
+  datasets: [
+    { label: '2021', data: [5.98, 0.653, 1.36] },
+    { label: '2022', data: [4.45, 1.33, 2.16] }
+  ]
+};
+const phaseYoYData = {
+  datasets: [
+    { label: 'YoY %', data: [-25.5, 103, 58.7] }
+  ]
+};
+
+const barPhaseChart = new Chart(document.getElementById('barPhase'), {
+  type: 'bar',
+  data: {
+    labels: ['Jan–Aug (Base)', 'Sep–Oct (Pre-WC)', 'Nov–Dec (WC)'],
+    datasets: [
+      { label: '2021', data: [5.98, 0.653, 1.36], backgroundColor: gray21, borderRadius: 4 },
+      { label: '2022', data: [4.45, 1.33, 2.16],  backgroundColor: orange, borderRadius: 4 }
+    ]
+  },
+  options: {
+    ...baseOptions,
+    indexAxis: 'y',
+    animation: { duration: 400 },
+    scales: {
+      x: { grid: { color: grid }, ticks: { callback: v => '$'+v+'M' } },
+      y: { grid: { color: 'transparent' } }
+    },
+    plugins: {
+      ...baseOptions.plugins,
+      tooltip: {
+        callbacks: {
+          label: ctx => ctx.dataset.label + ': $' + ctx.raw + 'M'
+        }
+      }
+    }
+  }
+});
+registerYearChart(barPhaseChart, 0, 1);
+
+let phaseViewMode = 'abs';
+function togglePhaseView(mode) {
+  phaseViewMode = mode;
+  document.getElementById('btnPhaseAbs').classList.toggle('active-cb', mode === 'abs');
+  document.getElementById('btnPhaseYoY').classList.toggle('active-cb', mode === 'yoy');
+
+  if (mode === 'yoy') {
+    barPhaseChart.data.datasets = [{
+      label: 'YoY %',
+      data: [-25.5, 103, 58.7],
+      backgroundColor: [gray21, orange, orange],
+      borderRadius: 4
+    }];
+    barPhaseChart.options.scales.x.ticks.callback = v => v + '%';
+    barPhaseChart.options.plugins.tooltip.callbacks.label = ctx => ctx.dataset.label + ': ' + ctx.raw + '%';
+  } else {
+    barPhaseChart.data.datasets = [
+      { label: '2021', data: [5.98, 0.653, 1.36], backgroundColor: gray21, borderRadius: 4 },
+      { label: '2022', data: [4.45, 1.33, 2.16],  backgroundColor: orange, borderRadius: 4 }
+    ];
+    barPhaseChart.options.scales.x.ticks.callback = v => '$'+v+'M';
+    barPhaseChart.options.plugins.tooltip.callbacks.label = ctx => ctx.dataset.label + ': $' + ctx.raw + 'M';
+  }
+  barPhaseChart.update('active');
+}
+
+// ── P1: LINE MONTHLY ──
+const months = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const rev21 = [543507, 144720, 286412, 94331, 2595952, 1257816, 230904, 825475, 437547, 215645, 336608, 1022186];
+const rev22 = [175913, 262018, 838716, 285893, 1618560, 559424, 249342, 464670, 392648, 933701, 1340999, 815168];
+
+// phase highlight ranges: base=0-7, prewc=8-9, wc=10-11
+const phaseRanges = { base: [0,7], prewc: [8,9], wc: [10,11], all: [0,11] };
+let activePhase = 'all';
+
+const lineMonthlyChart = new Chart(document.getElementById('lineMonthly'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: [
+      {
+        type: 'line', label: '2021', data: rev21,
+        borderColor: gray21, backgroundColor: 'transparent',
+        pointRadius: 4, pointHoverRadius: 6,
+        tension: 0.3, order: 0
+      },
+      {
+        type: 'line', label: '2022', data: rev22,
+        borderColor: orange, backgroundColor: 'transparent',
+        pointRadius: 4, pointHoverRadius: 6,
+        tension: 0.3, order: 1
+      },
+      {
+        label: 'WC Period',
+        data: [0,0,0,0,0,0,0,0,0,0,2900000,2900000],
+        backgroundColor: 'rgba(255,102,0,0.10)',
+        borderColor: 'transparent',
+        borderRadius: 0, order: 2
+      }
+    ]
+  },
+  options: {
+    ...baseOptions,
+    animation: { duration: 500 },
+    scales: {
+      x: { grid: { color: grid } },
+      y: { grid: { color: grid }, ticks: { callback: v => fmtAmt(v) } }
+    },
+    plugins: {
+      ...baseOptions.plugins,
+      legend: { labels: { filter: item => item.text !== 'WC Period', boxWidth: 10 } },
+      tooltip: {
+        callbacks: {
+          title: ctx => months[ctx[0].dataIndex],
+          label: ctx => {
+            if (ctx.dataset.label === 'WC Period') return null;
+            const idx = ctx.dataIndex;
+            const v21 = rev21[idx], v22 = rev22[idx];
+            const yoy = ((v22 - v21) / v21 * 100).toFixed(1);
+            const sign = yoy >= 0 ? '+' : '';
+            if (ctx.dataset.label === '2022') {
+              return [`2022: ${fmtAmt(v22)}`, `YoY: ${sign}${yoy}%`];
+            }
+            return `2021: ${fmtAmt(v21)}`;
+          }
+        }
+      }
+    }
+  }
+});
+registerYearChart(lineMonthlyChart, 0, 1);
+
+function highlightPhase(phase) {
+  activePhase = phase;
+  // update button states
+  ['phBase','phPreWC','phWC','phAll'].forEach(id => document.getElementById(id).classList.remove('active-ph'));
+  const btnMap = { base:'phBase', prewc:'phPreWC', wc:'phWC', all:'phAll' };
+  document.getElementById(btnMap[phase]).classList.add('active-ph');
+
+  const [from, to] = phaseRanges[phase];
+  const allLabels = months;
+  const filteredLabels = allLabels.slice(from, to + 1);
+  const filtered21 = rev21.slice(from, to + 1);
+  const filtered22 = rev22.slice(from, to + 1);
+
+  if (phase === 'all') {
+    lineMonthlyChart.data.labels = months;
+    lineMonthlyChart.data.datasets[0].data = rev21;
+    lineMonthlyChart.data.datasets[1].data = rev22;
+    lineMonthlyChart.data.datasets[2].data = [0,0,0,0,0,0,0,0,0,0,2900000,2900000];
+  } else {
+    lineMonthlyChart.data.labels = filteredLabels;
+    lineMonthlyChart.data.datasets[0].data = filtered21;
+    lineMonthlyChart.data.datasets[1].data = filtered22;
+    lineMonthlyChart.data.datasets[2].data = filteredLabels.map(() => 0);
+    if (phase === 'wc') {
+      lineMonthlyChart.data.datasets[2].data = filtered22.map(v => Math.max(...filtered22) * 1.15);
+    }
+  }
+  lineMonthlyChart.update('active');
+}
+
+// ── P2: BAR PRE-WC ──
+const barPreWCChart = new Chart(document.getElementById('barPreWC'), {
+  type: 'bar',
+  data: {
+    labels: ['Avg Deal Size ($)', 'Opps Created'],
+    datasets: [
+      { label: '2021', data: [2067, 982], backgroundColor: gray21, borderRadius: 4 },
+      { label: '2022', data: [5792, 768], backgroundColor: orange, borderRadius: 4 }
+    ]
+  },
+  options: {
+    ...baseOptions,
+    animation: { duration: 400 },
+    scales: {
+      x: { grid: { color: 'transparent' } },
+      y: { grid: { color: grid } }
+    },
+    plugins: {
+      ...baseOptions.plugins,
+      tooltip: {
+        callbacks: {
+          label: ctx => {
+            const v = ctx.raw;
+            const label = ctx.label;
+            if (label.includes('Deal')) return ctx.dataset.label + ': $' + v.toLocaleString();
+            return ctx.dataset.label + ': ' + v;
+          }
+        }
+      }
+    }
+  }
+});
+registerYearChart(barPreWCChart, 0, 1);
+
+// ── P3: SCATTER — Avg Deal Size vs Win Rate (journey 2021→2022) ──
+// Points: Pre-WC 2021, WC 2021, Pre-WC 2022, WC 2022
+// Two line datasets (one per year) + arrow feel via showLine
+const phaseLabels = ['Pre-WC', 'WC ⚽'];
+
+new Chart(document.getElementById('scatterWC'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      {
+        label: '2021',
+        data: [{ x: 2067, y: 32.2 }, { x: 4232, y: 37.9 }],
+        borderColor: gray21,
+        backgroundColor: gray21,
+        borderWidth: 1.5,
+        pointRadius: [7, 10],
+        pointHoverRadius: [9, 12],
+        pointStyle: ['circle', 'rectRot'],
+        showLine: true,
+        borderDash: [5, 4],
+        tension: 0
+      },
+      {
+        label: '2022',
+        data: [{ x: 5792, y: 29.8 }, { x: 8489, y: 47.1 }],
+        borderColor: orange,
+        backgroundColor: orange,
+        borderWidth: 2,
+        pointRadius: [7, 11],
+        pointHoverRadius: [9, 13],
+        pointStyle: ['circle', 'rectRot'],
+        showLine: true,
+        tension: 0
+      }
+    ]
+  },
+  options: {
+    ...baseOptions,
+    animation: { duration: 600 },
+    scales: {
+      x: {
+        grid: { color: grid },
+        title: { display: true, text: 'Avg Deal Size (USD)', color: text2, font: { size: 11 } },
+        ticks: { callback: v => '$' + (v/1000).toFixed(0) + 'K' }
+      },
+      y: {
+        grid: { color: grid },
+        title: { display: true, text: 'Win Rate (%)', color: text2, font: { size: 11 } },
+        ticks: { callback: v => v + '%' },
+        min: 20, max: 55
+      }
+    },
+    plugins: {
+      legend: { labels: { boxWidth: 10, font: { size: 11 } } },
+      tooltip: {
+        callbacks: {
+          title: ctx => phaseLabels[ctx[0].dataIndex] + ' ' + ctx[0].dataset.label,
+          label: ctx => [
+            'Avg Deal: $' + ctx.raw.x.toLocaleString(),
+            'Win Rate: ' + ctx.raw.y + '%'
+          ]
+        }
+      }
+    }
+  },
+  plugins: [{
+    // draw quadrant labels
+    afterDraw(chart) {
+      const { ctx, chartArea: { left, right, top, bottom } } = chart;
+      const midX = (left + right) / 2;
+      const midY = (top + bottom) / 2;
+      ctx.save();
+      ctx.font = '500 10px Inter, Segoe UI, Arial';
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      ctx.textAlign = 'center';
+      ctx.fillText('LOW DEAL · LOW WIN', left + (midX - left)/2, top + 16);
+      ctx.fillText('LOW DEAL · HIGH WIN', left + (midX - left)/2, bottom - 8);
+      ctx.fillStyle = 'rgba(255,102,0,0.25)';
+      ctx.fillText('HIGH DEAL · HIGH WIN', midX + (right - midX)/2, top + 16);
+      ctx.restore();
+    }
+  }]
+});
+
+// ── P4: INDUSTRIES PRE-WC ──
+new Chart(document.getElementById('barIndPreWC'), {
+  type: 'bar',
+  data: {
+    labels: ['CPaaS', 'MNO/Telecom', 'Banking', 'Government'],
+    datasets: [{
+      label: 'Delta USD',
+      data: [570, 85, 49, 39],
+      backgroundColor: [orange, gray21, gray21, gray21],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    ...baseOptions,
+    indexAxis: 'y',
+    animation: { duration: 500 },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => 'Δ $' + ctx.raw + 'K' } }
+    },
+    scales: {
+      x: { grid: { color: grid }, ticks: { callback: v => '$'+v+'K' } },
+      y: { grid: { color: 'transparent' } }
+    }
+  }
+});
+
+// ── P4: INDUSTRIES WC ──
+new Chart(document.getElementById('barIndWC'), {
+  type: 'bar',
+  data: {
+    labels: ['Social/Messaging', 'Banking', 'CPaaS', 'Other Financial'],
+    datasets: [{
+      label: 'Delta USD',
+      data: [980, 242, 73, 40],
+      backgroundColor: [orange, orange, gray21, gray21],
+      borderRadius: 4
+    }]
+  },
+  options: {
+    ...baseOptions,
+    indexAxis: 'y',
+    animation: { duration: 500 },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => 'Δ $' + ctx.raw + 'K' } }
+    },
+    scales: {
+      x: { grid: { color: grid }, ticks: { callback: v => '$'+v+'K' } },
+      y: { grid: { color: 'transparent' } }
+    }
+  }
+});
+
+// ── P4: PRODUCTS ──
+new Chart(document.getElementById('barProducts'), {
+  type: 'bar',
+  data: {
+    labels: ['SMS', 'Moments', 'Email Validation'],
+    datasets: [
+      { label: 'Pre-WC YoY %', data: [3, 28, 383], backgroundColor: gray21, borderRadius: 4 },
+      { label: 'Durante WC YoY %', data: [84, 266, null], backgroundColor: orange, borderRadius: 4 }
+    ]
+  },
+  options: {
+    ...baseOptions,
+    animation: { duration: 500 },
+    scales: {
+      x: { grid: { color: 'transparent' } },
+      y: { grid: { color: grid }, ticks: { callback: v => '+'+v+'%' } }
+    },
+    plugins: {
+      ...baseOptions.plugins,
+      tooltip: {
+        callbacks: {
+          label: ctx => ctx.dataset.label + ': +' + ctx.raw + '%'
+        }
+      }
+    }
+  }
+});
+
+// ── INIT ──
+animateBars();
+</script>
+</body>
+</html>
